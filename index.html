@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SIMRET POS v1.4.0</title>
+<title>SIMRET POS v1.4.1</title>
 <script></script>
 <style>
 /* ============ SIMRET POS v1.4.0 - STYLE (edit colours here) ============ */
@@ -1214,12 +1214,12 @@ function mkUpd(C,R){const u={};["setup","settings","rc","cats"].forEach(k=>{if(c
 async function flush(){if(!CL.url||!GOT||FL)return;const u=mkUpd(toC(D),normR(REM));if(!Object.keys(u).length)return;const k=cj(u);if(k==LSENT)return;
  FL=true;try{const r=await fetch(base()+"/.json"+au(),{method:"PATCH",body:JSON.stringify(u)});if(!r.ok)throw 0;LSENT=k;setSy("live")}catch(e){LSENT="";setSy(SY=="denied"?"denied":"offline")}FL=false}
 const sig=()=>cj([D.setup,S().shop,S().logo,S().tagline,S().accent,S().welcome,D.users.length]);
-function doMerge(){const R=normR(REM),C=toC(D),L=LR||(D.setup?normR(null):C),b0=D.settings.beep,n0=D.rc.no,p0=D.rc.pno,s0=sig(),n={};
+function doMerge(){const R=normR(REM),C=toC(D),WP=!!LR&&["users","products"].some(k=>Object.keys(LR[k]||{}).length>0&&!Object.keys(R[k]).length&&D[k].length>0),L=WP?normR(null):(LR||(D.setup?normR(null):C)),b0=D.settings.beep,n0=D.rc.no,p0=D.rc.pno,s0=sig(),n={};
  const pick=(k,def)=>cj(C[k]??def)!=cj(L[k]??def)?C[k]:(R[k]??C[k]);
  COLS.forEach(k=>{const a=C[k],l=L[k]||{},r=R[k]||{},o=[];[...Object.keys(a),...Object.keys(r).filter(i=>!(i in a))].forEach(id=>{const x=cj(a[id])==cj(l[id])?r[id]:a[id];if(x)o.push(x)});n[k]=o});
  ["sales","credits","creditPayments","moves","log","shifts","pays","expenses"].forEach(k=>n[k].sort((x,y)=>x.t-y.t));
  const op=new Set(D.pays.map(x=>x.id)),oe=new Set(D.expenses.map(x=>x.id)),old={};D.products.forEach(p=>old[p.id]=p.price);
- D.users=n.users;D.products=n.products;D.sales=n.sales;D.credits=n.credits;D.creditPayments=n.creditPayments;D.moves=n.moves;D.log=n.log;D.shifts=n.shifts;D.pays=n.pays;D.suppliers=n.suppliers;D.expenses=n.expenses;D.setup=!!pick("setup",false);
+ try{if(WP||n.users.length<D.users.length||n.products.length<D.products.length-5)localStorage.setItem(KEY+"_bak",JSON.stringify(D))}catch(e){}D.users=n.users;D.products=n.products;D.sales=n.sales;D.credits=n.credits;D.creditPayments=n.creditPayments;D.moves=n.moves;D.log=n.log;D.shifts=n.shifts;D.pays=n.pays;D.suppliers=n.suppliers;D.expenses=n.expenses;D.setup=!!pick("setup",false);
  D.settings=Object.assign(DEF().settings,pick("settings",{}),{beep:b0});D.rc=Object.assign(DEF().rc,pick("rc",{}),{no:n0,pno:p0});D.cats=pick("cats",[]);
  recalc();LR=R;lss(RK,REM);persist();
  let ch=false;cart=cart.filter(l=>prod(l.pid));cart.forEach(l=>{const p=prod(l.pid),u=units(p).find(x=>x.n==l.su);if(u&&!isOwner()&&(l.price!=u.pr||l.f!=u.f)){l.price=u.pr;l.f=u.f;ch=true}if(l.qty*l.f>p.stock+1e-9){l.qty=Math.max(0,r4(p.stock/l.f));ch=true}});cart=cart.filter(l=>l.qty>0);
@@ -1339,7 +1339,7 @@ async function licCheck(code,email){const r=await fetch(licBase()+"/licenses/"+e
  return{ok:true,rec:L}}
 function licSave(c,e,L){LIC={code:c,email:e,checked:Date.now(),exp:L.expires||"",grace:+L.grace||7,max:+L.max||3};lss("mmpos_lic",LIC)}
 function licScreen(msg){LICOK=false;if(ES){ES.close();ES=null}root.innerHTML=`<div class="card login welcome"><div style="font-size:54px">&#128274;</div><h2 style="letter-spacing:.15em">SIMRET POS</h2><p class="mu">Activate this device</p>${msg?`<p style="color:#dc2626;font-weight:700">${esc(msg)}</p>`:""}<form data-form="lic"><div class="f"><label>Email</label><input id="lc_e" type="email" autocomplete="off" required></div><div class="f"><label>Activation code</label><input id="lc_c" autocomplete="off" required style="text-transform:uppercase"></div><br><button class="p" style="width:100%;padding:12px">Activate</button></form><p class="sm mu" style="margin-top:14px">No code? Contact SIMRET${LIC_CONTACT?": "+esc(LIC_CONTACT):""}</p></div>`}
-function boot(){LICOK=true;norm();persist();render();connect();if(LIC&&LIC.exp){const d=Math.ceil((Date.parse(LIC.exp+"T23:59:59")-Date.now())/864e5);if(d<=7)setTimeout(()=>toast("SIMRET license ends in "+d+" day(s). Contact SIMRET to renew."),1500)}}
+function boot(){LICOK=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(x){}norm();persist();render();connect();if(LIC&&LIC.exp){const d=Math.ceil((Date.parse(LIC.exp+"T23:59:59")-Date.now())/864e5);if(d<=7)setTimeout(()=>toast("SIMRET license ends in "+d+" day(s). Contact SIMRET to renew."),1500)}}
 async function licStart(){if(!LIC_URL){boot();return}
  if(LIC){try{const r=await licCheck(LIC.code,LIC.email);if(r.ok){licSave(LIC.code,LIC.email,r.rec);boot();return}LIC=null;localStorage.removeItem("mmpos_lic");licScreen(r.msg)}catch(e){if(Date.now()-LIC.checked<(LIC.grace||7)*864e5)boot();else licScreen("Please connect to the internet to check your license.")}return}
  licScreen("")}
